@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TechAssist AI | Log Troubleshooter</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<main class="container">
+  <header class="hero">
+    <div class="eyebrow">AI-ASSISTED TECHNICAL SUPPORT</div>
+    <h1>TechAssist <span>AI</span></h1>
+    <p>Analyse application logs, classify issues and generate practical troubleshooting hypotheses.</p>
+  </header>
+
+  {% with messages = get_flashed_messages() %}{% if messages %}<div class="notice">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}{% endwith %}
+
+  <section class="panel">
+    <h2>Upload application logs</h2>
+    <p class="muted">Choose a plain-text .log or .txt file. Avoid uploading passwords, tokens or personal data.</p>
+    <form method="post" enctype="multipart/form-data">
+      <input type="file" name="logfile" accept=".log,.txt" required>
+      <button type="submit">Analyse logs</button>
+    </form>
+    {% if filename %}<p class="success">Analysed: {{ filename }}</p>{% endif %}
+  </section>
+
+  {% if filename and results %}
+  <section class="stats-grid" aria-label="Log severity statistics">
+    <article class="stat-card total"><span>Total log entries</span><strong>{{ results|length }}</strong></article>
+    <article class="stat-card info"><span>Information</span><strong>{{ stats.Information }}</strong></article>
+    <article class="stat-card warning"><span>Warnings</span><strong>{{ stats.Warning }}</strong></article>
+    <article class="stat-card error"><span>Errors</span><strong>{{ stats.Error }}</strong></article>
+    <article class="stat-card critical"><span>Critical</span><strong>{{ stats.Critical }}</strong></article>
+  </section>
+  {% endif %}
+
+  {% if results %}
+  <section class="panel">
+    <div class="section-heading"><div><h2>Rule-based analysis</h2><p class="muted">Transparent findings from predefined rules.</p></div>
+      {% if report_id %}<a class="button-link" href="{{ url_for('download_report', report_id=report_id) }}">Download report</a>{% endif %}
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Log entry</th><th>Classification</th><th>Initial analysis</th></tr></thead><tbody>
+    {% for item in results %}<tr><td class="logline">{{ item.log }}</td><td><span class="tag {{ item.level|lower }}">{{ item.level }}</span></td><td>
+      {% if item.analysis %}<strong>{{ item.analysis.problem }}</strong><p><b>Possible cause:</b> {{ item.analysis.cause }}</p><p><b>Suggested action:</b> {{ item.analysis.solution }}</p><small>Rule-based hypothesis; verify against system evidence.</small>
+      {% else %}<span class="muted">No error analysis needed.</span>{% endif %}
+    </td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  {% endif %}
+
+  {% if ai_result %}<section class="panel"><h2>Gemini AI analysis</h2>
+    {% if ai_result.status == 'success' %}<p class="evidence-note"><b>Evidence:</b> Log statements below are observations from the uploaded file. Root causes are possibilities unless the logs directly confirm them.</p>
+    <div class="ai-grid">{% for title in ['Problem', 'Root Cause', 'Suggested Solution', 'Prevention'] %}<article class="ai-section"><h3>{{ title }}</h3><p>{{ ai_result.sections.get(title, 'Not provided.') }}</p></article>{% endfor %}</div>
+    {% else %}<div class="notice ai-error">{{ ai_result.message }}</div>{% endif %}
+    <small class="disclaimer">AI-generated recommendations may be inaccurate. Verify suggestions before making system changes.</small>
+  </section>{% endif %}
+
+  <section class="panel">
+    <div class="section-heading"><div><h2>Incident history</h2><p class="muted">Saved error and critical incidents.</p></div><span class="count">{{ incidents|length }} shown</span></div>
+    <form class="history-controls" method="get" action="{{ url_for('index') }}">
+      <label class="search-label">Search incidents<input type="search" name="q" value="{{ search_query }}" placeholder="Search logs or analysis"></label>
+      <label>Severity<select name="severity">{% for option in ['All'] + (severities|list) %}<option value="{{ option }}" {% if selected_severity == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+      <button type="submit">Filter</button>
+    </form>
+    {% if incidents %}<div class="incident-list">{% for incident in incidents %}<article class="incident"><div><span class="tag {{ incident.severity|lower }}">{{ incident.severity }}</span><strong>{{ incident.problem }}</strong></div><p>{{ incident.log_line }}</p><small>{{ incident.created_at }}</small></article>{% endfor %}</div>
+    {% else %}<p class="muted">No matching incidents. Error and critical log entries are added automatically.</p>{% endif %}
+  </section>
+  <footer>TechAssist AI · Learning project · Verify suggested causes before taking action.</footer>
+</main>
+</body>
+</html>
