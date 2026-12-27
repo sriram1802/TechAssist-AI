@@ -1,3 +1,16 @@
+## 🚀 Live Demo
+
+**Try TechAssist AI:** https://techassist-ai-jqyb.onrender.com
+
+
+
+
+
+
+
+
+
+
 # TechAssist AI – Intelligent Technical Support Agent
 
 Flask dashboard for uploading application logs, classifying severity, producing rule-based troubleshooting guidance, and requesting a Gemini analysis.
