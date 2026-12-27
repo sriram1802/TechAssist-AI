@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TechAssist AI | Log Troubleshooter</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
 <main class="container">
@@ -26,7 +27,7 @@
     {% if filename %}<p class="success">Analysed: {{ filename }}</p>{% endif %}
   </section>
 
-  {% if filename and results %}
+  {% if filename %}
   <section class="stats-grid" aria-label="Log severity statistics">
     <article class="stat-card total"><span>Total log entries</span><strong>{{ results|length }}</strong></article>
     <article class="stat-card info"><span>Information</span><strong>{{ stats.Information }}</strong></article>
@@ -35,6 +36,30 @@
     <article class="stat-card critical"><span>Critical</span><strong>{{ stats.Critical }}</strong></article>
   </section>
   {% endif %}
+
+  <section class="panel charts-panel" aria-labelledby="charts-title">
+    <div class="section-heading">
+      <div><h2 id="charts-title">Log overview</h2><p class="muted">Charts use severity counts from the current upload.</p></div>
+    </div>
+    <div id="charts-empty" class="chart-empty" role="status" hidden></div>
+    <div class="charts-grid" id="severity-charts">
+      <article class="chart-card">
+        <h3>Entries by severity</h3>
+        <div class="chart-canvas"><canvas id="severity-bar-chart" role="img" aria-label="Bar chart showing uploaded log entries by severity"></canvas></div>
+      </article>
+      <article class="chart-card">
+        <h3>Severity distribution</h3>
+        <div class="chart-canvas doughnut-canvas"><canvas id="severity-doughnut-chart" role="img" aria-label="Doughnut chart showing the distribution of uploaded log severities"></canvas></div>
+      </article>
+    </div>
+    <article class="chart-card trend-card" id="trend-card">
+      <h3>Incident trend</h3>
+      <p class="muted trend-help">Error and critical entries grouped by time.</p>
+      <div class="chart-canvas trend-canvas"><canvas id="incident-trend-chart" role="img" aria-label="Line chart showing error and critical incidents over time"></canvas></div>
+      <p class="chart-empty trend-empty" id="trend-empty" role="status" hidden></p>
+    </article>
+  </section>
+  <script id="dashboard-chart-data" type="application/json">{{ {"stats": stats, "entries": results}|tojson }}</script>
 
   {% if results %}
   <section class="panel">
@@ -68,5 +93,6 @@
   </section>
   <footer>TechAssist AI · Learning project · Verify suggested causes before taking action.</footer>
 </main>
+<script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
 </body>
 </html>

@@ -32,8 +32,12 @@ class TestDashboardFlow(unittest.TestCase):
                 b"INFO service started\nWARNING disk high\nERROR database connection failed\nCRITICAL host down\n"), "sample.log")}, content_type="multipart/form-data")
         self.assertEqual(response.status_code, 200)
         page = response.get_data(as_text=True)
-        for value in ("Total log entries", "Information", "Warnings", "Errors", "Critical", "Download report", "Possible outage"):
+        for value in ("Total log entries", "Information", "Warnings", "Errors", "Critical", "Download report", "Possible outage", "severity-bar-chart", "severity-doughnut-chart", "incident-trend-chart", "chart.js@4.4.7"):
             self.assertIn(value, page)
+        self.assertIn('"Information": 1', page)
+        self.assertIn('"Warning": 1', page)
+        self.assertIn('"Error": 1', page)
+        self.assertIn('"Critical": 1', page)
 
         incidents = self.client.get("/?severity=Critical").get_data(as_text=True)
         self.assertIn("Critical", incidents)
@@ -46,6 +50,14 @@ class TestDashboardFlow(unittest.TestCase):
         report_text = report.get_data(as_text=True)
         self.assertIn("Root Cause: Possible outage", report_text)
         self.assertIn("[Information] INFO service started", report_text)
+
+    def test_dashboard_renders_empty_chart_state_without_upload(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        self.assertIn("severity-bar-chart", page)
+        self.assertIn("severity-doughnut-chart", page)
+        self.assertIn('"entries": []', page)
 
 
 if __name__ == "__main__":
